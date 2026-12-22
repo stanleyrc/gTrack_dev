@@ -1432,6 +1432,8 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   this.xaxis.pos.label = this.ylim.subplot$start[1]-5*bottom.gaps[i]/6-this.tmp.bottom.gap
   ylim.stacks[i, 'xaxis.pos'] = this.xaxis.pos
 
+  arc.lane = .gt_lane_setup(.Object, this.ylim.subplot, windows, style) ## arc lane (arc_band.R); NULL = off
+  if (!is.null(arc.lane)) { this.ylim.subplot = arc.lane$ylim; on.exit(.gt_style$lane <- NULL, add = TRUE) }
   layout.rows = vector('list', length(.Object)) ## per-track row coordinates, returned invisibly (see gt_layout)
   ## loop through the gTracks
   for (j in 1:length(.Object))
@@ -1760,8 +1762,12 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
                                                                                'raster.mid', 'cmap.min', 'cmap.max', 'raster.px',
                                                                                'raster.labels', 'raster.legend')])
     } else {
+      .gt_style$lane = arc.lane$rows[[j]]
       window.segs[[i]] <- do.call('draw.grl', all.args)
+      .gt_style$lane = NULL
+      .gt_lane_frame(arc.lane, j, window.segs[[i]])
     }
+    if (!is.null(arc.lane)) this.ylim.subplot[j, ] = arc.lane$full[j, ] ## titles and layout use the whole row
 
     this.tname = formatting(.Object[j])$track.name
     layout.rows[[j]] = .gt_layout_row(.Object, j, this.ylim.subplot, this.y.ticks, this.tname)
@@ -2011,6 +2017,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   }
 
   lay = .gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks)
+  lay = .gt_lane_finish(lay, arc.lane)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }

@@ -56,6 +56,17 @@
 #'   y tick labels, right-aligned and centered on the track, so titles never collide with the top tick or the row above) or
 #'   "inside" (inside the track's top-right corner, with a white halo). A per-track formatting name.pos ("right", "left",
 #'   "inside", "top") overrides it.
+#' @param arc.lane NULL (off) or the fraction of the track height (e.g. 0.4) kept as a separate lane for junction arcs, above the y axis and
+#'   the segments of every track that holds a graph (needs arc.style "bell"). Arcs stand on the lane's floor, with a thin light leader down to
+#'   each segment end, so an arc cannot be read as copy number. REF connectors, loose ends and dangling edges stay with the segments. A track
+#'   with the same y.group and height as a graph track is split the same way; formatting(gt)$arc.lane = TRUE / FALSE overrides this per track.
+#'   The layout returned by plot.gTrack has the lane (lane.y0, lane.y1), the axis top (axis.y1) and the counts and rule ($arc.lane)
+#' @param arc.lane.gap empty space between the y axis top and the lane, as a fraction of the track height
+#' @param arc.lwd.cn NULL (off: edges$lwd is used) or c(min, max): arc width in pt (1/72 inch) by junction CN (edges$cn), on one scale for all
+#'   tracks of the plot. min is reached at CN 0, max at arc.cn.max. Junctions with lwd 0 stay hidden; those without a CN get min
+#' @param arc.lwd.scale "sqrt" (default): min + (max - min) * sqrt(CN / arc.cn.max), or "linear"
+#' @param arc.cn.max junction CN drawn at the maximal width (NULL: the highest among the arcs drawn in this plot); set it to compare plots
+#' @param arc.key "top" (key of the arc widths above the highest track, right-aligned) or "none"; see gt_arc_key()
 #' @return list
 #' @export
 pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.font = 1, label.size = 6,
@@ -64,7 +75,8 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      yaxis.nticks = 2, sep.col = "grey45", sep.lty = 2, sep.lwd = 0.4,
                      mar.mm = c(6.5, 7, 1, 2), ygrid = FALSE, win.widths = NULL, xaxis.chr.merge = FALSE,
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
-                     dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top")
+                     dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
+                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top")
 {
   structure(as.list(environment()), class = c("gTrackStyle", "list"))
 }
@@ -225,6 +237,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
 ## internal: edges in the "bell" style (pub_style(arc.style = "bell")), called by draw.grl instead of the classic connectors
 .pub_draw_edges = function(st, edges, yr, ws = NULL)
 {
+  if (!is.null(ln <- .gt_style$lane)) { le = .gt_lane_edges(st, edges, yr, ln); st = le$st; edges = le$edges; yr = le$yr } ## arc lane (arc_band.R)
   alt = if (is.null(edges$not.flat)) rep(FALSE, nrow(edges)) else edges$not.flat %in% TRUE
   dg = edges$dangle %in% TRUE
   cexl = .pt2cex(st$label.size)
@@ -246,12 +259,12 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     f = ifelse(is.na(sp), affine.map(fx, xlim = c(0, 1), ylim = st$arc.range, cap = TRUE),
                affine.map(log10(pmax(sp, 1)), xlim = log10(st$arc.span), ylim = st$arc.range, cap = TRUE))
     base = pmax(edges$y.pos.from[a], edges$y.pos.to[a])
-    room = yr[2] - base - 1.5 * lab.h
+    room = if (is.null(ln$y0)) yr[2] - base - 1.5 * lab.h else band
     h = pmax(pmin(band * f, room), 0.12 * band)
     obst = .pub_bells(st, edges$x.pos.from[a], edges$y.pos.from[a], ifelse(edges$dir.from[a] == '+', 1, -1),
                       edges$x.pos.to[a], edges$y.pos.to[a], ifelse(edges$dir.to[a] == '+', 1, -1), base + h / 0.625,
                       col = edges$col[a], lwd = edges$lwd[a], lty = edges$lty[a])
-    apex[a] = base + h
+    apex[a] = base + h + (if (is.null(ln$pt)) 0 else edges$lwd[a] * .mm2y(0.1323)) ## arc widths by CN: labels clear half the line
   }
   else obst = NULL
   ## dangling ALT edges (mate segment outside the windows): short arrow from the segment end, pointing out and down; the mate locus

@@ -80,7 +80,8 @@ gt_layout_x = function(layout, seqnames, pos = NULL, units = c('user', 'ndc'))
 #' @title Map a track's data values to plotted y
 #' @description
 #' Maps data values of track \code{track} (index or name) to the y they were drawn at, honoring \code{y.log1p}
-#' and \code{log}. Tracks without a y axis map 0-1 onto their row span.
+#' and \code{log}. Tracks without a y axis map 0-1 onto their row span. With
+#' \code{pub_style(arc.lane = )} the axis covers the row up to \code{layout$tracks$axis.y1}; the arc lane is \code{lane.y0} to \code{lane.y1}.
 #' @param layout the value returned by \code{plot.gTrack}
 #' @param track track index or name
 #' @param y numeric data values
@@ -96,6 +97,7 @@ gt_layout_y = function(layout, track, y, units = c('user', 'ndc'))
   if (r$y.log1p) yy = log10(1 + pmax(yy, 0)) else if (r$log) yy = log10(yy)
   d = if (is.na(r$ydata0)) c(0, 1) else c(r$ydata0, r$ydata1)
   a = if (units == 'user') c(r$y0, r$y1) else c(r$ndc.y0, r$ndc.y1)
+  if (!is.null(r$axis.y1)) a[2] = if (units == 'user') r$axis.y1 else r$ndc.axis.y1 ## arc lane: the axis ends below the lane (arc_band.R)
   a[1] + (yy - d[1]) / (d[2] - d[1]) * (a[2] - a[1])
 }
 
