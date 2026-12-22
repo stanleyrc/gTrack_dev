@@ -4090,6 +4090,7 @@ draw.grl = function(grl,
           edges = edges[order(edges$dangle), ]; ## hack to make sure we prefer non-dangling versions of edges when we have a choice (TODO: MAKE NON HACKY)
           dup = duplicated(cbind(edges$edge.id, edges$from.gr)) | duplicated(cbind(edges$edge.id, edges$to.gr))
           edges = edges[(edges$from.ix | edges$to.ix) & !dup, ]
+          edges = .gt_focus_edges(edges) ## gt_focus_junctions(): listed junctions on top (junction_focus.R)
 
           if (nrow(edges)>0)
           {
