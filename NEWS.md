@@ -15,6 +15,8 @@ gTrack 0.1.0.9000 (feature/pub-style)
 * `name.pos = "right"` formatting: track title right of the windows. `pub_window_layout()`: window positions (fraction of the plot width) for overlays / hit regions.
 * `edges$type.override` ("U" / "S", NA = automatic): connector type per edge, so a junction between segments at different CN can be drawn as an arc
   ("U", shaped by `v.override` / `h.override`) instead of the automatic "S" step that gTrack picks whenever the two ends differ by more than the segment height.
+* `pub_style(seg.min.mm = )`: minimum drawn width of copy number segments; counts of widened segments in `layout$seg.min`.
+* `gt_merge_segments()` / `gt_merge_info()`: display copy of a track with neighboring segments of similar copy number drawn as one; counts, piece table and caption rule returned.
 * Without a style gTrack draws exactly as before.
 
 gTrack 0.1.0 2016-3-18

@@ -56,6 +56,9 @@
 #'   y tick labels, right-aligned and centered on the track, so titles never collide with the top tick or the row above) or
 #'   "inside" (inside the track's top-right corner, with a white halo). A per-track formatting name.pos ("right", "left",
 #'   "inside", "top") overrides it.
+#' @param seg.min.mm minimum drawn width in mm of the segments of tracks with a y axis (NULL = off, true widths). A narrower segment is
+#'   widened evenly to both sides, for display only; junctions attach to its drawn ends, REF connectors stay at the true border. The number widened per track and window is in the
+#'   returned layout (layout$seg.min). Tracks drawn as points, lines, bars or walks are not affected. See also gt_merge_segments().
 #' @return list
 #' @export
 pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.font = 1, label.size = 6,
@@ -64,7 +67,8 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      yaxis.nticks = 2, sep.col = "grey45", sep.lty = 2, sep.lwd = 0.4,
                      mar.mm = c(6.5, 7, 1, 2), ygrid = FALSE, win.widths = NULL, xaxis.chr.merge = FALSE,
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
-                     dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top")
+                     dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
+                     seg.min.mm = NULL)
 {
   structure(as.list(environment()), class = c("gTrackStyle", "list"))
 }
