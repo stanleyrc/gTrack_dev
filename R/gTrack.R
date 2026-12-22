@@ -1270,7 +1270,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
                    )
 {
   old.style = .gt_style$style
-  .gt_style$style = style
+  .gt_style$style = style; .gt_style$seg.min.log = NULL
   on.exit(.gt_style$style <- old.style, add = TRUE)
   .gap_reset(style)
   if (!is.null(style))
@@ -1774,6 +1774,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
     this.tname = formatting(.Object[j])$track.name
     layout.rows[[j]] = .gt_layout_row(.Object, j, this.ylim.subplot, this.y.ticks, this.tname)
     .gap_note(j, this.tname)
+    .gt_seg_min_tag(j) ## widened segments of this track (small_segments.R)
 
     if (!is.na(this.tname))
     {
@@ -2023,6 +2024,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   lay = .gt_lane_finish(lay, arc.lane)
   lay$gap.junctions = .gap_report(style)
   lay = .gt_layout_marks(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), .Object)
+  lay = .gt_seg_min_layout(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks))
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
@@ -3781,6 +3783,10 @@ draw.grl = function(grl,
       if (lines)
         grl.segs = grl.segs[order(grl.segs$pos1), ]
 
+    ## pub_style(seg.min.mm): minimum drawn width of copy number segments (small_segments.R)
+    if (!is.null(.gts()$seg.min.mm) && is.null(ylim.subplot) && !draw.paths && !any(c(circles, bars, lines) %in% TRUE) && all(is.na(points)))
+      grl.segs = .gt_seg_min(grl.segs, window.segs)
+
     draw.ranges(grl.segs, y = grl.segs$y, group = grl.segs$group, col = grl.segs$col, border = grl.segs$border, ylim = ylim, xlim = xlim, lwd = grl.segs$ywid, draw.backbone = draw.backbone, angle = angle, col.backbone = col.backbone, points = points, circles = circles, bars = bars, y0.bar = y0.bar, lines = lines, cex.label = gr.cex.label, srt.label = gr.srt.label, adj.label = gr.adj.label, ...)
 
     ## if draw.paths, will now draw connectors
@@ -4078,6 +4084,7 @@ draw.grl = function(grl,
             edges$dangle[!to.ix] = T
           }
 
+          edges = .gt_seg_min_ref(edges, grl.segs) ## REF connectors stay at the true borders of widened segments (small_segments.R)
           edges$from.ix = from.ix
           edges$to.ix = to.ix
           edges = edges[order(edges$dangle), ]; ## hack to make sure we prefer non-dangling versions of edges when we have a choice (TODO: MAKE NON HACKY)

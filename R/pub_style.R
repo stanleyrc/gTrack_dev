@@ -77,6 +77,9 @@
 #'   still hides them. All loose ends inside the windows are listed in $loose of the value of plot(). See also gt_loose_key()
 #' @param loose.mm size of the mark in mm
 #' @param loose.label write the copies of the loose end beside the mark when the track data hold them
+#' @param seg.min.mm minimum drawn width in mm of the segments of tracks with a y axis (NULL = off, true widths). A narrower segment is
+#'   widened evenly to both sides, for display only; junctions attach to its drawn ends, REF connectors stay at the true border. The number widened per track and window is in the
+#'   returned layout (layout$seg.min). Tracks drawn as points, lines, bars or walks are not affected. See also gt_merge_segments().
 #' @return list
 #' @export
 pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.font = 1, label.size = 6,
@@ -88,7 +91,8 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
                      arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
                      arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1,
-                     loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE)
+                     loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE,
+                     seg.min.mm = NULL)
 {
   arc.gap = match.arg(arc.gap, c("arc", "stub", "arch"))
   structure(as.list(environment()), class = c("gTrackStyle", "list"))

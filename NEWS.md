@@ -17,6 +17,8 @@ gTrack 0.1.0.9000 (feature/pub-style)
   ("U", shaped by `v.override` / `h.override`) instead of the automatic "S" step that gTrack picks whenever the two ends differ by more than the segment height.
 * `pub_style(arc.style = "bell", arc.gap = "stub" | "arch")`: junctions whose ends are in different windows, as a flag at each breakend with the partner named
   ("to chr13:28.5") or as one arch with a level top above the segments; `gt_gap_junctions(layout)` lists them. Default "arc" draws as before.
+* `pub_style(seg.min.mm = )`: minimum drawn width of copy number segments; counts of widened segments in `layout$seg.min`.
+* `gt_merge_segments()` / `gt_merge_info()`: display copy of a track with neighboring segments of similar copy number drawn as one; counts, piece table and caption rule returned.
 * Without a style gTrack draws exactly as before.
 
 gTrack 0.1.0 2016-3-18
