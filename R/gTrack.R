@@ -1367,6 +1367,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   ## one color scale for all triangle tracks (tri_shared.R)
   if (!identical(tri.shared, FALSE))
     .Object = .gt_tri_shared(.Object, tri.shared, windows)
+  .Object = .gt_homolog_windows(.Object, windows) ## homolog rows: partner names (homolog_tracks.R)
 
   ## set the window gap .. so that windows don't collide
   if (is.null(win.gap))
@@ -2025,6 +2026,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   lay$gap.junctions = .gap_report(style)
   lay = .gt_layout_marks(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), .Object)
   lay = .gt_seg_min_layout(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks))
+  lay = .gt_draw_homolog(.Object, lay, windows) ## phase sets and junctions between homolog rows (homolog_tracks.R)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
@@ -2679,6 +2681,7 @@ draw.ranges = function(x, y = NULL, lwd = 0.5, col = "black", border = col, labe
       other.args = list(...);
       other.args = other.args[setdiff(names(other.args), names(main.args))]
       do.call(barbs, c(main.args, other.args))
+      if (!is.null(x.tmp$border.lty)) .gt_dash_border(x.tmp) ## homolog_tracks.R
     }
 
     if (any(x$points))
@@ -3714,6 +3717,7 @@ draw.grl = function(grl,
       }
 
     grl.segs$ywid  = ywid * grl.segs$ywid
+    grl.segs = .gt_seg_mm(grl.segs) ## thickness / shift in mm, only with columns ywid.mm / yoff.mm (homolog_tracks.R)
 
 
     #########################################
