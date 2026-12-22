@@ -1759,12 +1759,16 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
       window.segs[[i]] <- do.call('draw.raster', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap', 'raster.field', 'raster.col',
                                                                                'raster.mid', 'cmap.min', 'cmap.max', 'raster.px',
                                                                                'raster.labels', 'raster.legend')])
+    } else if (isTRUE(as.logical(formatting(.Object[j])$rna.homolog))) { ## RNA share by homolog (rna_homolog.R)
+      window.segs[[i]] <- do.call('.draw_rna_homolog', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap') | grepl('^rna\\.(counts|key|header|col|col\\.dna)$', names(all.args))])
+      this.y.grid = attr(window.segs[[i]], 'y.grid')
     } else {
       window.segs[[i]] <- do.call('draw.grl', all.args)
     }
 
     this.tname = formatting(.Object[j])$track.name
     layout.rows[[j]] = .gt_layout_row(.Object, j, this.ylim.subplot, this.y.ticks, this.tname)
+    if (!is.null(gt.row <- attr(window.segs[[i]], 'gt.row'))) { layout.rows[[j]][names(gt.row)] = gt.row; attr(layout.rows[[j]], 'rna') = attr(window.segs[[i]], 'rna') }
 
     if (!is.na(this.tname))
     {
@@ -2010,7 +2014,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
 
   }
 
-  lay = .gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks)
+  lay = .rna_layout(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), layout.rows)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
