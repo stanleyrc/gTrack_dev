@@ -1359,6 +1359,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
       formatting(.Object)[, f] = dotdot.args[[f]]
 
   ## loose = FALSE (formatting or plot argument): hide loose-end nodes and their edges (gGraph tracks)
+  .Object = .gt_loose_prep(.Object, dotdot.args$loose) ## pub_style(loose.mark = ) (loose_mark.R)
   .Object = .gt_drop_loose(.Object, dotdot.args$loose)
   ## per-row y policy: shared ranges for y.group / y.policy = 'shared', log1p for y.policy = '*log1p'
   .Object = .gt_y_policy(.Object, y.policy, windows)
@@ -2010,7 +2011,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
 
   }
 
-  lay = .gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks)
+  lay = .gt_layout_marks(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), .Object)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
@@ -3539,6 +3540,9 @@ draw.grl = function(grl,
 ## #          abline(v = sep.loc, col = 'gray', lty = sep.lty, lwd = sep.lwd);
       ## }
   }
+
+  if (!new.plot) ## regions without a copy number, behind the segments (gt_mask_mark, loose_mark.R)
+    .gt_mask_draw(list(...), windows, window.segs, if (!is.null(y.grid) && !all(is.na(y.grid))) range(y.grid) else ylim.subplot, if (length(grl) > 0) grl.segs)
 
   if (new.plot || new.axis)
   {
