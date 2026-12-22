@@ -15,6 +15,8 @@ gTrack 0.1.0.9000 (feature/pub-style)
 * `name.pos = "right"` formatting: track title right of the windows. `pub_window_layout()`: window positions (fraction of the plot width) for overlays / hit regions.
 * `edges$type.override` ("U" / "S", NA = automatic): connector type per edge, so a junction between segments at different CN can be drawn as an arc
   ("U", shaped by `v.override` / `h.override`) instead of the automatic "S" step that gTrack picks whenever the two ends differ by more than the segment height.
+* `pub_style(arc.style = "bell", arc.gap = "stub" | "arch")`: junctions whose ends are in different windows, as a flag at each breakend with the partner named
+  ("to chr13:28.5") or as one arch with a level top above the segments; `gt_gap_junctions(layout)` lists them. Default "arc" draws as before.
 * Without a style gTrack draws exactly as before.
 
 gTrack 0.1.0 2016-3-18

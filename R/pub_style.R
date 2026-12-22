@@ -67,6 +67,11 @@
 #' @param arc.lwd.scale "sqrt" (default): min + (max - min) * sqrt(CN / arc.cn.max), or "linear"
 #' @param arc.cn.max junction CN drawn at the maximal width (NULL: the highest among the arcs drawn in this plot); set it to compare plots
 #' @param arc.key "top" (key of the arc widths above the highest track, right-aligned) or "none"; see gt_arc_key()
+#' @param arc.gap ALT junctions whose two ends are in different windows (arc.style "bell"): "arc" (default, a bell like the others), "stub" (a short
+#'   flag at each breakend, pointing to the side it joins, with the partner named, e.g. "to chr13:28.5") or "arch" (one arch with vertical legs and a
+#'   level top above the row's segments). Junctions that leave all windows keep the dangling arrow. See \code{\link{gt_gap_junctions}}
+#' @param arc.gap.mm length and height of the stub flag in mm
+#' @param arc.gap.digits decimals of the partner position (in xaxis.unit)
 #' @return list
 #' @export
 pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.font = 1, label.size = 6,
@@ -76,8 +81,10 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      mar.mm = c(6.5, 7, 1, 2), ygrid = FALSE, win.widths = NULL, xaxis.chr.merge = FALSE,
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
                      dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
-                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top")
+                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
+                     arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1)
 {
+  arc.gap = match.arg(arc.gap, c("arc", "stub", "arch"))
   structure(as.list(environment()), class = c("gTrackStyle", "list"))
 }
 
@@ -235,7 +242,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
 }
 
 ## internal: edges in the "bell" style (pub_style(arc.style = "bell")), called by draw.grl instead of the classic connectors
-.pub_draw_edges = function(st, edges, yr, ws = NULL)
+.pub_draw_edges = function(st, edges, yr, ws = NULL, segs = NULL)
 {
   if (!is.null(ln <- .gt_style$lane)) { le = .gt_lane_edges(st, edges, yr, ln); st = le$st; edges = le$edges; yr = le$yr } ## arc lane (arc_band.R)
   alt = if (is.null(edges$not.flat)) rep(FALSE, nrow(edges)) else edges$not.flat %in% TRUE
@@ -250,6 +257,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
                        col = edges$col[r], lwd = edges$lwd[r], lty = edges$lty[r], lend = 1)
   ## ALT: one bell per junction, from the two segment ends straight up to an apex at height ~ log10(span), kept inside the track
   a = which(alt & !dg)
+  gp = .gap_pick(st, edges, a, ws, segs); a = setdiff(a, unlist(gp$all.i))  ## junctions between windows (gap_junctions.R)
   apex = rep(NA_real_, nrow(edges))
   if (length(a))
   {
@@ -312,6 +320,8 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
       }
     }
   }
+  gd = .gap_draw(st, edges, gp, yr, ws, segs, obst); obst = gd$obst
+  if (length(gd$apex)) apex[as.integer(names(gd$apex))] = gd$apex
   ## per-group support bars at the bell apex (edge_bars.R); labels go above them
   if (!is.null(edges$bars))
   {
@@ -333,7 +343,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     if (!is.null(ws) && nrow(ws)) for (i in which(L$dir != 0)) {  ## a dangling-edge label stays inside the window of its arrow
       k = which(ws$start <= L$x[i] - L$dir[i] * .mm2x(0.5) & ws$end >= L$x[i] - L$dir[i] * .mm2x(0.5))[1]
       if (!is.na(k)) xr[i, ] = c(ws$start[k], ws$end[k]) }
-    p = .repel(cx, L$y, w, hh, ymax = yr[2] + lab.h, xr = xr, obst = obst, vert = L$dir != 0)
+    p = .repel(cx, L$y, w, hh, ymax = max(yr[2] + lab.h, gd$ymax), xr = xr, obst = obst, vert = L$dir != 0)
     if (isTRUE(st$label.halo))
       .halo_text(p$x, p$y, L$lab, col = L$col, cex = cexl, adj = c(0.5, 0))
     else

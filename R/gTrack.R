@@ -1272,6 +1272,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   old.style = .gt_style$style
   .gt_style$style = style
   on.exit(.gt_style$style <- old.style, add = TRUE)
+  .gap_reset(style)
   if (!is.null(style))
   {
     if (!is.null(style$mar.mm))
@@ -1771,6 +1772,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
 
     this.tname = formatting(.Object[j])$track.name
     layout.rows[[j]] = .gt_layout_row(.Object, j, this.ylim.subplot, this.y.ticks, this.tname)
+    .gap_note(j, this.tname)
 
     if (!is.na(this.tname))
     {
@@ -2018,6 +2020,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
 
   lay = .gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks)
   lay = .gt_lane_finish(lay, arc.lane)
+  lay$gap.junctions = .gap_report(style)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
@@ -4126,7 +4129,7 @@ draw.grl = function(grl,
             if (!is.null(st <- .gts()) && identical(st$arc.style, 'bell')) ## publication bell style (pub_style.R)
             {
               yr = if (!is.null(ylim.subplot)) range(ylim.subplot) else if (!all(is.na(y.grid))) range(y.grid) else range(c(grl.segs$y), na.rm = TRUE)
-              .pub_draw_edges(st, edges, yr, ws = window.segs)
+              .pub_draw_edges(st, edges, yr, ws = window.segs, segs = grl.segs)
             }
             else
             {
