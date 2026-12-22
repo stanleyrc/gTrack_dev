@@ -72,6 +72,11 @@
 #'   level top above the row's segments). Junctions that leave all windows keep the dangling arrow. See \code{\link{gt_gap_junctions}}
 #' @param arc.gap.mm length and height of the stub flag in mm
 #' @param arc.gap.digits decimals of the partner position (in xaxis.unit)
+#' @param loose.mark mark the loose ends of gGraph tracks at their segment end (arc.style "bell" only; with "gtrack" a message is given
+#'   and the classic marks are drawn): FALSE, TRUE / "circle" (open circle) or "flag". Chromosome ends are not marked. formatting(gt)$loose = FALSE
+#'   still hides them. All loose ends inside the windows are listed in $loose of the value of plot(). See also gt_loose_key()
+#' @param loose.mm size of the mark in mm
+#' @param loose.label write the copies of the loose end beside the mark when the track data hold them
 #' @return list
 #' @export
 pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.font = 1, label.size = 6,
@@ -82,7 +87,8 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
                      dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
                      arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
-                     arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1)
+                     arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1,
+                     loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE)
 {
   arc.gap = match.arg(arc.gap, c("arc", "stub", "arch"))
   structure(as.list(environment()), class = c("gTrackStyle", "list"))
@@ -251,7 +257,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
   lab.h = graphics::strheight("J", cex = cexl)
   lb = if (is.null(edges$label)) rep(NA_character_, nrow(edges)) else as.character(edges$label)
   ## REF: straight thin connectors between the segment ends (vertical between adjacent segments); dangling REF edges are not drawn
-  r = which(!alt & !dg)
+  r = which(!alt & !dg & (if (is.null(edges$loose.id)) TRUE else is.na(edges$loose.id))) ## marked loose ends: loose_mark.R
   if (length(r))
     graphics::segments(edges$x.pos.from[r], edges$y.pos.from[r], edges$x.pos.to[r], edges$y.pos.to[r],
                        col = edges$col[r], lwd = edges$lwd[r], lty = edges$lty[r], lend = 1)
@@ -349,6 +355,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     else
       graphics::text(p$x, p$y, L$lab, col = L$col, cex = cexl, adj = c(0.5, 0))
   }
+  .gt_loose_marks(st, edges, yr, ws, obst, if (nrow(L)) cbind(p$x, p$y, w, hh))
   invisible(apex)
 }
 
