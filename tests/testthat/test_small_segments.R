@@ -128,3 +128,12 @@ test_that("merged tracks draw in bell, classic and shared log1p, with several wi
   for (s in list(NULL, pub_style(seg.min.mm = 0.4), bell(seg.min.mm = 0.4))) for (p in list(NULL, "shared.log1p"))
     expect_error(suppressWarnings(plot(c(m, sm_gt()), sm_win, style = s, y.policy = p)), NA)
 })
+
+test_that("a merged piece keeps the copies of the loose ends at its two ends", {
+  n = sm_nodes(); n$loose.cn.left = seq_along(n); n$loose.cn.right = 10 * seq_along(n)
+  gt = gTrack(n, y.field = "cn"); d = gt_merge_segments(gt, tol = 1, across.loose = TRUE)@data[[1]]; expect_true(any(d$merge.n > 1))
+  for (i in which(d$merge.n > 1)) {
+    same = as.character(seqnames(n)) == as.character(seqnames(d))[i] & as.character(strand(n)) == as.character(strand(d))[i]
+    expect_equal(d$loose.cn.left[i], n$loose.cn.left[same & start(n) == start(d)[i]]); expect_equal(d$loose.cn.right[i], n$loose.cn.right[same & end(n) == end(d)[i]])
+  }
+})

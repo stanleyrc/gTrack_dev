@@ -220,7 +220,7 @@ gt_merge_info = function(gt) attr(gt, 'seg.merge')
   {
     z = GenomicRanges::values(out)[[k]]
     if (k %in% c(yf, 'cn') && is.numeric(v[[k]])) z = wmean(v[[k]])
-    else if (k == 'loose.left') z = v[[k]][first] else if (k == 'loose.right') z = v[[k]][last]
+    else if (k %in% c('loose.left', 'loose.cn.left')) z = v[[k]][first] else if (k %in% c('loose.right', 'loose.cn.right')) z = v[[k]][last]
     else if (!k %in% keep && is.atomic(v[[k]]) && any(multi))
     {
       same = vapply(split(v[[k]], pc), function(u) length(unique(u)) == 1, TRUE)
