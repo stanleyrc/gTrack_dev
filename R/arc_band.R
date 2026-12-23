@@ -132,7 +132,8 @@
   if (!is.null(ln$pt) && length(vis))
   {
     edges$lwd[vis] = .gt_arc_lwd(if (is.null(edges$cn)) rep(NA_real_, length(vis)) else edges$cn[vis], ln$pt, ln$cn.max, ln$scale)
-    edges[a, ] = edges[a[order(-edges$lwd[a])], ] ## wide arcs first, so that thin ones stay visible on top of them
+    foc = if (is.null(edges$focus)) rep(FALSE, length(a)) else edges$focus[a] %in% TRUE ## listed junctions (gt_focus_junctions) go on top
+    edges[a, ] = edges[a[order(foc, -edges$lwd[a])], ] ## wide arcs first, so that thin ones stay visible on top of them
     vis = a[!(edges$lwd[a] %in% 0)]
   }
   ## what is drawn, for layout$arc.lane$tracks (both strand copies of a junction count once)
