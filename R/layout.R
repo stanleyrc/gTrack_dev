@@ -34,9 +34,10 @@
                    x0 = window.segs$start, x1 = window.segs$end, stringsAsFactors = FALSE)
   win$ndc.x0 = graphics::grconvertX(win$x0, 'user', 'ndc')
   win$ndc.x1 = graphics::grconvertX(win$x1, 'user', 'ndc')
-  structure(list(tracks = tracks, windows = win, usr = graphics::par('usr'), plt = graphics::par('plt'),
+  structure(c(list(tracks = tracks, windows = win, usr = graphics::par('usr'), plt = graphics::par('plt'),
                  fig = graphics::par('fig'), din = graphics::par('din'),
                  xaxis.y = ylim.stacks$xaxis.pos[1], ndc.xaxis.y = graphics::grconvertY(ylim.stacks$xaxis.pos[1], 'user', 'ndc')),
+                 if (!is.null(wr <- .gt_walk_layout(rows))) list(walk.rows = wr)),
             class = 'gTrackLayout')
 }
 

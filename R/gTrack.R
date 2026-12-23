@@ -1759,12 +1759,15 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
       window.segs[[i]] <- do.call('draw.raster', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap', 'raster.field', 'raster.col',
                                                                                'raster.mid', 'cmap.min', 'cmap.max', 'raster.px',
                                                                                'raster.labels', 'raster.legend')])
+    } else if (isTRUE(as.logical(formatting(.Object[j])$walk.rows))) { ## walk rows (walk_rows.R)
+      window.segs[[i]] <- do.call('draw.walk_rows', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap', 'walk.windows', 'walk.numbers', 'walk.arc', 'walk.col')])
     } else {
       window.segs[[i]] <- do.call('draw.grl', all.args)
     }
 
     this.tname = formatting(.Object[j])$track.name
     layout.rows[[j]] = .gt_layout_row(.Object, j, this.ylim.subplot, this.y.ticks, this.tname)
+    attr(layout.rows[[j]], 'walk.rows') = attr(window.segs[[i]], 'walk.rows') ## drawn pieces of a walk row, NULL otherwise
 
     if (!is.na(this.tname))
     {
