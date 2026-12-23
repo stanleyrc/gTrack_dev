@@ -126,8 +126,10 @@
     q = which(ws$start <= l$x[i] + 1e-6 & ws$end >= l$x[i] - 1e-6)[1]
     if (!is.na(q)) xr[i, ] = c(ws$start[q], ws$end[q]) + c(1, -1) * .mm2x(st$loose.pad.mm)
   }
+  up = !is.null(st$loose.combine.mm) & l$n > 1 ## a combined mark: number above its middle
+  x[up] = (l$x + l$side * .mm2x(mm / 2))[up]
   ## no room on the outer side: write above the mark
-  out = x - w / 2 < xr[, 1] | x + w / 2 > xr[, 2]
+  out = x - w / 2 < xr[, 1] | x + w / 2 > xr[, 2] | up
   y0 = ifelse(out, yc + .mm2y(mm / 2 + 0.4), yc - if (shape == 'flag') h / 2 else .mm2y(0.2)) ## circle: a little up, off a lower neighboring segment
   p = .repel(x, y0, w * 1.05, h * 1.1, ymax = yr[2] + h[1], xr = xr, obst = o)
   .halo_text(p$x, p$y, lab, col = grDevices::rgb(t(grDevices::col2rgb(l$col)), maxColorValue = 255), cex = cex, adj = c(0.5, 0))
