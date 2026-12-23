@@ -21,3 +21,4 @@ gTrack 0.1.0 2016-3-18
 ----------------------------------------------------------
 
 * Initial stable release to Github
+* `pub_style(loose.combine.mm = )`: loose ends of one row at the same height that lie close together on the page are one mark labeled with the copies of each ("1+1"); `loose.pad.mm`: distance of the number from the window edge. Off by default.
