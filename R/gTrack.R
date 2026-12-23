@@ -2028,10 +2028,10 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
   lay = .gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks)
   lay = .gt_lane_finish(lay, arc.lane)
   lay$gap.junctions = .gap_report(style)
-  lay = .gt_layout_marks(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), .Object)
-  lay = .gt_seg_min_layout(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks))
+  lay = .gt_layout_marks(lay, .Object) ## loose ends and masks (loose_mark.R)
+  lay = .gt_seg_min_layout(lay)
   lay = .gt_draw_homolog(.Object, lay, windows) ## phase sets and junctions between homolog rows (homolog_tracks.R)
-  lay = .rna_layout(.gt_layout(layout.rows, this.windows, window.segs[[i]], ylim.stacks), layout.rows)
+  lay = .rna_layout(lay, layout.rows)
   .gt_draw_bands(.Object, lay, band.params) ## row bands and group brackets (bands.R); nothing drawn without band.* formatting
   invisible(lay)
 }
