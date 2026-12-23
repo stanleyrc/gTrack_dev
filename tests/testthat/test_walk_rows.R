@@ -93,3 +93,14 @@ test_that("needs a style and the same windows; a file with a build line is read;
   f = tempfile(); writeLines("# build=hg38", f); suppressWarnings(write.table(w1, f, sep = "\t", quote = FALSE, row.names = FALSE, append = TRUE))
   g2 = gt_walk_rows(f, win); expect_equal(attr(g2, "build"), "hg38"); expect_equal(attr(g2, "steps"), attr(g, "steps"))
 })
+
+test_that("links without a junction are counted and drawn, and an open walk with one step in view draws", {
+  w = steps("1", c("1", "2"), c(10001, 5001), c(20000, 15000), c("+", "-"), copies = 3, closed = TRUE)
+  g0 = gt_walk_rows(w, win); expect_equal(attr(g0, "walks")$n.not.joined, 0); expect_false(grepl("Dotted", attr(g0, "caption")))
+  w$joined = c(TRUE, FALSE); g = gt_walk_rows(w, win)
+  expect_equal(attr(g, "walks")$n.not.joined, 1); expect_match(attr(g, "caption"), "Dotted connectors have no junction in the graph (1).", fixed = TRUE)
+  expect_equal(g@data[[1]]$joined, c(TRUE, FALSE))
+  expect_error(draw(plot(g, win, style = st)), NA)
+  o = steps("2", "1", 30001, 40000, "+", copies = 1, end5 = "cut", end3 = "cut"); o$joined = FALSE
+  h = gt_walk_rows(o, win); expect_equal(attr(h, "walks")$n.not.joined, 0); expect_error(draw(plot(h, win, style = st)), NA)
+})
