@@ -61,6 +61,7 @@
 #'   each segment end, so an arc cannot be read as copy number. REF connectors, loose ends and dangling edges stay with the segments. A track
 #'   with the same y.group and height as a graph track is split the same way; formatting(gt)$arc.lane = TRUE / FALSE overrides this per track.
 #'   The layout returned by plot.gTrack has the lane (lane.y0, lane.y1), the axis top (axis.y1) and the counts and rule ($arc.lane)
+#' @param arc.lane.floor FALSE: leave out the thin gray line at the floor of the lane (it can be read as a copy number)
 #' @param arc.lane.gap empty space between the y axis top and the lane, as a fraction of the track height
 #' @param arc.lwd.cn NULL (off: edges$lwd is used) or c(min, max): arc width in pt (1/72 inch) by junction CN (edges$cn), on one scale for all
 #'   tracks of the plot. min is reached at CN 0, max at arc.cn.max. Junctions with lwd 0 stay hidden; those without a CN get min
@@ -76,7 +77,7 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      mar.mm = c(6.5, 7, 1, 2), ygrid = FALSE, win.widths = NULL, xaxis.chr.merge = FALSE,
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
                      dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
-                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top")
+                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lane.floor = TRUE, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top")
 {
   structure(as.list(environment()), class = c("gTrackStyle", "list"))
 }

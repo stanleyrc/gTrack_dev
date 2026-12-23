@@ -167,7 +167,7 @@
 {
   if (is.null(lane) || !lane$has[j]) return(invisible(NULL))
   st = lane$st
-  graphics::segments(ws$start, lane$floor[j], ws$end, lane$floor[j], col = 'grey80', lwd = 0.4, lend = 1)
+  if (!isFALSE(st$arc.lane.floor)) graphics::segments(ws$start, lane$floor[j], ws$end, lane$floor[j], col = 'grey80', lwd = 0.4, lend = 1)
   if (nrow(ws) > 1)
     graphics::segments(ws$start[-1], lane$ylim$end[j], ws$start[-1], lane$full$end[j], lty = st$sep.lty, lwd = st$sep.lwd, col = st$sep.col)
   invisible(NULL)
