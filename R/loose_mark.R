@@ -12,7 +12,7 @@
 ## internal: before drawing, give each loose edge that is to be marked an id (edges$loose.id, loose.end, loose.cn) and keep the table
 .gt_loose_prep = function(.Object, loose.arg = NULL)
 {
-  .gt_style$loose = .gt_style$loose.drawn = NULL
+  .gt_style$loose = .gt_style$loose.drawn = .gt_style$loose.groups = NULL
   st = .gts()
   if (is.null(st) || is.null(st$loose.mark) || identical(st$loose.mark, FALSE)) return(.Object)
   if (!identical(st$arc.style, 'bell'))
@@ -104,12 +104,14 @@
                  stringsAsFactors = FALSE)
   m = m[!duplicated(data.frame(m$id, round(m$x, 3))), , drop = FALSE]
   shape = .loose_shape(st); mm = st$loose.mm
+  all.id = m$id; m$n = 1L; m$lab = ifelse(is.na(m$cn), NA_character_, vapply(m$cn, function(v) format(signif(v, 3), trim = TRUE), ''))
+  if (!is.null(st$loose.combine.mm)) m = .loose_combine(m, st$loose.combine.mm, mm, ws)
   .loose_glyph(shape, m$x, m$y, m$side, m$col, mm)
-  .gt_style$loose.drawn = c(.gt_style$loose.drawn, m$id)
+  .gt_style$loose.drawn = c(.gt_style$loose.drawn, all.id)
   l = m[!is.na(m$cn), , drop = FALSE]
   if (!isTRUE(st$loose.label) || !nrow(l)) return(invisible())
   cex = .pt2cex(st$label.size)
-  lab = vapply(l$cn, function(v) format(signif(v, 3), trim = TRUE), '')
+  lab = l$lab
   w = graphics::strwidth(lab, cex = cex); h = rep(graphics::strheight('0', cex = cex), nrow(l))
   yc = l$y + if (shape == 'flag') .mm2y(1.2 * mm) else 0
   x = l$x + l$side * (.mm2x(mm + 0.5) + w / 2)
@@ -122,7 +124,7 @@
   if (!is.null(ws) && nrow(ws)) for (i in seq_len(nrow(l)))
   {
     q = which(ws$start <= l$x[i] + 1e-6 & ws$end >= l$x[i] - 1e-6)[1]
-    if (!is.na(q)) xr[i, ] = c(ws$start[q], ws$end[q])
+    if (!is.na(q)) xr[i, ] = c(ws$start[q], ws$end[q]) + c(1, -1) * .mm2x(st$loose.pad.mm)
   }
   ## no room on the outer side: write above the mark
   out = x - w / 2 < xr[, 1] | x + w / 2 > xr[, 2]
@@ -130,6 +132,33 @@
   p = .repel(x, y0, w * 1.05, h * 1.1, ymax = yr[2] + h[1], xr = xr, obst = o)
   .halo_text(p$x, p$y, lab, col = grDevices::rgb(t(grDevices::col2rgb(l$col)), maxColorValue = 255), cex = cex, adj = c(0.5, 0))
   invisible()
+}
+
+## internal: marks of one window at the same height whose outer edges span no more than max.mm become one mark at their middle; its label
+## joins the copies with "+" ("1+1" = two ends of one copy each). Runs are built from left to right. The members stay in layout$loose
+.loose_combine = function(m, max.mm, mm, ws = NULL)
+{
+  if (!is.numeric(max.mm) || length(max.mm) != 1 || is.na(max.mm) || max.mm <= 0) stop('loose.combine.mm must be one number above 0 (mm on the page)')
+  m$cx = m$x + m$side * .mm2x(mm / 2)
+  w = if (is.null(ws) || !nrow(ws)) rep(1L, nrow(m)) else vapply(m$x, function(x) which(ws$start <= x + 1e-6 & ws$end >= x - 1e-6)[1], 1L)
+  m = m[o <- order(w, m$y, m$cx), , drop = FALSE]; w = w[o]
+  g = integer(nrow(m)); k = 0L; x0 = NA
+  for (i in seq_len(nrow(m)))
+  {
+    if (i == 1 || !identical(w[i], w[i - 1]) || abs(m$y[i] - m$y[i - 1]) > .mm2y(0.05) || m$cx[i] - x0 > .mm2x(max.mm)) { k = k + 1L; x0 = m$cx[i] }
+    g[i] = k
+  }
+  r = lapply(split(seq_len(nrow(m)), g), function(i)
+  {
+    if (length(i) == 1) return(m[i, , drop = FALSE])
+    a = m[i[1], , drop = FALSE]; a$n = length(i); a$side = m$side[i[length(i)]]
+    a$x = mean(range(m$cx[i])) - a$side * .mm2x(mm / 2)
+    if (anyNA(m$cn[i])) { a$cn = NA_real_; a$lab = NA_character_ } else { a$cn = sum(m$cn[i]); a$lab = paste(m$lab[i], collapse = '+') }
+    a
+  })
+  r = do.call(rbind, r); r$cx = NULL
+  .gt_style$loose.groups = c(.gt_style$loose.groups, r$n[r$n > 1])
+  r
 }
 
 ## internal: add layout$loose and layout$mask (only when used) to the value of plot.gTrack
@@ -147,6 +176,8 @@
     tab$status[tab$status == 'mark' & !tab$drawn] = 'not drawn'
     tab$id = NULL; rownames(tab) = NULL
     st = .gts()
+    if (!is.null(st$loose.combine.mm)) lay$loose.combined = list(marks = length(.gt_style$loose.groups), ends = sum(.gt_style$loose.groups), mm = st$loose.combine.mm,
+      rule = sprintf('Loose ends of one row at the same height within %g mm on the page are one mark; "1+1" is two ends with one copy each.', st$loose.combine.mm))
     lay$loose = structure(tab, mark = list(shape = .loose_shape(st), mm = st$loose.mm, label.size = st$label.size))
   }
   mk = .gt_mask_table(.Object)

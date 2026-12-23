@@ -115,3 +115,19 @@ test_that("gt_mask_mark checks its input", {
   formatting(gt)$raster = TRUE
   expect_error(gt_mask_mark(gt, GRanges("1", IRanges(1, 10)), tracks = 1), "raster")
 })
+
+test_that("loose.combine.mm joins neighbors on the page and keeps the table", {
+  expect_null(pub_style()$loose.combine.mm)
+  n = GRanges("1", IRanges(c(1, 4001, 4201, 7001), c(4000, 4200, 7000, 10000)), strand = "+", cn = c(4, 3, 4, 4), loose = FALSE,
+              loose.cn.left = c(NA, 0, 1, 0), loose.cn.right = c(2, 0, 3, NA))
+  l = GRanges("1", IRanges(c(4000, 4201, 7000), width = 1), strand = "+", cn = NA, loose = TRUE, loose.cn.left = NA, loose.cn.right = NA)
+  d = c(n, l); d$y = ifelse(is.na(d$cn), 4, d$cn); seqlengths(d) = c("1" = 10000)
+  ed = data.frame(from = c(1, 6, 3), to = c(5, 3, 7), type = "loose", col = "#0000FF99", not.flat = FALSE, stringsAsFactors = FALSE)
+  gt = gTrack(d, y.field = "y", edges = ed, name = "g", y0 = 0, y1 = 10); w = GRanges("1", IRanges(1, 10000))
+  a = draw(gt, w); expect_null(a$loose.combined); expect_equal(sum(a$loose$drawn), 3)
+  b = draw(gt, w, style = bell(loose.mark = TRUE, loose.combine.mm = 6)); expect_equal(b$loose, a$loose)
+  expect_equal(c(b$loose.combined$marks, b$loose.combined$ends), c(1, 2)); expect_match(b$loose.combined$rule, "6 mm")
+  f = tempfile(fileext = ".pdf"); pdf(f, 7, 4, compress = FALSE); suppressWarnings(plot(gt, w, style = bell(loose.mark = TRUE, loose.combine.mm = 6, label.halo = FALSE))); dev.off()
+  x = paste(readLines(f, warn = FALSE), collapse = ""); expect_true(grepl("2+1", gsub("\\) *-?[0-9.]+ *\\(", "", x), fixed = TRUE, useBytes = TRUE))
+  expect_error(draw(gt, w, style = bell(loose.mark = TRUE, loose.combine.mm = 0)), "loose.combine.mm")
+})

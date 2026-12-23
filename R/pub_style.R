@@ -84,6 +84,9 @@
 #'   and the classic marks are drawn): FALSE, TRUE / "circle" (open circle) or "flag". Chromosome ends are not marked. formatting(gt)$loose = FALSE
 #'   still hides them. All loose ends inside the windows are listed in $loose of the value of plot(). See also gt_loose_key()
 #' @param loose.mm size of the mark in mm
+#' @param loose.combine.mm NULL (off) or a distance in mm: loose ends of one row and window at the same height whose marks lie within it are drawn
+#'   as one mark, labeled with the copies of each ("1+1"). Counts and rule in $loose.combined; $loose still lists every end
+#' @param loose.pad.mm distance in mm that the number keeps from the window edge
 #' @param loose.label write the copies of the loose end beside the mark when the track data hold them
 #' @param seg.min.mm minimum drawn width in mm of the segments of tracks with a y axis (NULL = off, true widths). A narrower segment is
 #'   widened evenly to both sides, for display only; junctions attach to its drawn ends, REF connectors stay at the true border. The number widened per track and window is in the
@@ -100,7 +103,7 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      arc.lane = NULL, arc.lane.gap = 0.08, arc.lane.floor = TRUE, arc.lane.label = NULL, arc.lane.shade = NULL, arc.min.mm = NULL, arc.tick.mm = 1.4, label.clear.sep = FALSE, dangle.label.pos = "below",
                      arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
                      arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1,
-                     loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE,
+                     loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE, loose.combine.mm = NULL, loose.pad.mm = 0,
                      seg.min.mm = NULL)
 {
   arc.gap = match.arg(arc.gap, c("arc", "stub", "arch"))
