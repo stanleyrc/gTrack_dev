@@ -156,7 +156,7 @@
     .gt_lane_shade(st, ln)
     if (!is.null(st$arc.min.mm))
     {
-      edges$lane.short = FALSE
+      edges$lane.short = FALSE; edges$lane.foot = pmax(edges$y.pos.from, edges$y.pos.to)
       edges$lane.short[vis] = abs(edges$x.pos.to[vis] - edges$x.pos.from[vis]) < .mm2x(st$arc.min.mm)
       .gt_style$lane.short[[as.character(ln$track)]] = sum(edges$lane.short[u] & !hid)
       sh = vis[edges$lane.short[vis]]; vis = vis[!edges$lane.short[vis]]

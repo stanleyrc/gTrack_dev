@@ -210,7 +210,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
 
 ## internal: place labels (box centre x, bottom y) so that they overlap neither each other nor the lines in `obst` (matrix of x, y points
 ## sampled along the drawn arcs): try the spot at the anchor, then beside it, then higher; boxes are kept inside [xr] and below ymax
-.repel = function(x, y, w, h, ymax = Inf, xr = c(-Inf, Inf), obst = NULL, vert = rep(FALSE, length(x)))
+.repel = function(x, y, w, h, ymax = Inf, xr = c(-Inf, Inf), obst = NULL, vert = rep(FALSE, length(x)), fine = FALSE, snap = NULL)
 {
   n = length(x); px = x; py = y; placed = NULL
   if (!is.matrix(xr)) xr = matrix(xr, nrow = n, ncol = 2, byrow = TRUE)  ## per-label x limits
@@ -220,10 +220,13 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     (if (is.null(placed)) 0 else 100 * sum(abs(placed[, 1] - cx) < (placed[, 3] + w[k]) / 2 & abs(placed[, 2] - cy) < (placed[, 4] + h[k]) / 2)) +
     (if (is.null(obst)) 0 else sum(abs(obst[, 1] - cx) < w[k] / 2 & obst[, 2] > cy - 0.15 * h[k] & obst[, 2] < cy + 1.15 * h[k]))
   cand = rbind(c(0, 0), c(0, 0.6), c(0.6, 0), c(-0.6, 0), c(0, 1.2), c(0.6, 0.8), c(-0.6, 0.8), c(1.1, 0), c(-1.1, 0), c(0, 1.8), c(1.1, 1), c(-1.1, 1), c(0, 2.6))
+  if (fine) { cand = as.matrix(expand.grid(c(0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9, -1.2, 1.2, -1.6, 1.6), seq(0, 3.2, 0.4))); cand = cand[order(rowSums(abs(cand))), ] }  ## label.clear.sep: a denser search
   cand.v = rbind(cbind(0, 0:5), cbind(0.5, 0:3), cbind(-0.5, 0:3))  ## dangling-edge labels: stack upwards first
   for (k in order(vert, -y))
   {
     best = NULL; bc = Inf; cc = if (vert[k]) cand.v else cand
+    if (length(snap) && !vert[k]) ## window centers near the label, for a label about as wide as a window
+    { sx = (snap - x[k]) / w[k]; sx = sx[abs(sx) <= 1.6]; if (length(sx)) { cc = rbind(cc, as.matrix(expand.grid(sx, seq(0, 3.2, 0.4)))); cc = cc[order(rowSums(abs(cc))), , drop = FALSE] } }
     for (m in seq_len(nrow(cc)))
     {
       cx = clampx(x[k] + cc[m, 1] * w[k], k); cy = min(y[k] + cc[m, 2] * h[k], ymax - h[k])
@@ -304,7 +307,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     xs = (edges$x.pos.from[sh] + edges$x.pos.to[sh]) / 2; t0 = edges$y.pos.from[sh]
     graphics::segments(xs, t0, xs, t0 + .mm2y(st$arc.tick.mm), col = edges$col[sh], lwd = edges$lwd[sh], lend = 1)
     apex[sh] = t0 + .mm2y(st$arc.tick.mm)
-    obst = rbind(obst, cbind(rep(xs, each = 5), rep(t0, each = 5) + seq(0, 1, length.out = 5) * .mm2y(st$arc.tick.mm)))
+    obst = rbind(obst, cbind(rep(xs, each = 40), rep(edges$lane.foot[sh], each = 40) + seq(0, 1, length.out = 40) * rep(t0 + .mm2y(st$arc.tick.mm) - edges$lane.foot[sh], each = 40)))  ## leader and tick
   }
   ## dangling ALT edges (mate segment outside the windows): short arrow from the segment end, pointing out and down; the mate locus
   ## (edges$dangle.label) is written in a row under the track (up to 3 rows, inside the arrow's window), with a thin leader to the arrow tip
@@ -320,7 +323,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     graphics::arrows(xa, ya, x1, y1, length = 0.03, angle = 25, col = edges$col[d], lwd = 0.7 * edges$lwd[d])
     dl = data.frame(x = x1, y = y1, lab = dlab, col = as.character(edges$col[d]), stringsAsFactors = FALSE)
     dl = dl[!is.na(dl$lab) & nzchar(dl$lab), , drop = FALSE]
-    dl = dl[order(dl$x), , drop = FALSE]
+    dl = dl[order(if (identical(st$dangle.label.pos, 'tip')) -dl$x else dl$x), , drop = FALSE]
     if (nrow(dl) > 1)  ## one label for arrows to the same mate within 4 mm (eg both ends of an inserted fragment)
     {
       keep = rep(TRUE, nrow(dl))
@@ -386,7 +389,7 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
       if (!is.na(k)) xr[i, ] = c(ws$start[k], ws$end[k]) }
     if (isTRUE(st$label.clear.sep) && !is.null(ws) && nrow(ws) > 1) ## the separators at the window starts count as obstacles
       obst = rbind(obst, as.matrix(expand.grid(c(ws$start[-1] - .mm2x(0.5), ws$start[-1] + .mm2x(0.5)), seq(yr[1], yr[2] + 2 * lab.h, length.out = 60))))
-    p = .repel(cx, L$y, w, hh, ymax = max(yr[2] + lab.h, gd$ymax), xr = xr, obst = obst, vert = L$dir != 0)
+    p = .repel(cx, L$y, w, hh, ymax = max(yr[2] + lab.h, gd$ymax), xr = xr, obst = obst, vert = L$dir != 0, fine = isTRUE(st$label.clear.sep), snap = if (isTRUE(st$label.clear.sep) && !is.null(ws)) (ws$start + ws$end) / 2)
     if (isTRUE(st$label.halo))
       .halo_text(p$x, p$y, L$lab, col = L$col, cex = cexl, adj = c(0.5, 0))
     else
