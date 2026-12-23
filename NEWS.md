@@ -19,6 +19,7 @@ gTrack 0.1.0.9000 (feature/pub-style)
   ("to chr13:28.5") or as one arch with a level top above the segments; `gt_gap_junctions(layout)` lists them. Default "arc" draws as before.
 * `pub_style(seg.min.mm = )`: minimum drawn width of copy number segments; counts of widened segments in `layout$seg.min`.
 * `gt_merge_segments()` / `gt_merge_info()`: display copy of a track with neighboring segments of similar copy number drawn as one; counts, piece table and caption rule returned.
+* `gt_walk_rows(walks, windows)`: one row per walk through a genome graph, under the graph on the same x axis: direction, connectors in walking order, stacked repeats, marked open ends, steps outside the windows counted in the row label; `gt_walk_key()` draws the key.
 * Without a style gTrack draws exactly as before.
 
 gTrack 0.1.0 2016-3-18

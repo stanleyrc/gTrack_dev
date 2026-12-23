@@ -1767,6 +1767,8 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
     } else if (isTRUE(as.logical(formatting(.Object[j])$rna.homolog))) { ## RNA share by homolog (rna_homolog.R)
       window.segs[[i]] <- do.call('.draw_rna_homolog', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap') | grepl('^rna\\.(counts|key|header|col|col\\.dna)$', names(all.args))])
       this.y.grid = attr(window.segs[[i]], 'y.grid')
+    } else if (isTRUE(as.logical(formatting(.Object[j])$walk.rows))) { ## walk rows (walk_rows.R)
+      window.segs[[i]] <- do.call('draw.walk_rows', all.args[names(all.args) %in% c('grl', 'y', 'windows', 'win.gap', 'walk.windows', 'walk.numbers', 'walk.arc', 'walk.col')])
     } else {
       .gt_style$lane = arc.lane$rows[[j]]
       window.segs[[i]] <- do.call('draw.grl', all.args)
@@ -1780,6 +1782,7 @@ rrbind = function (..., union = TRUE, as.data.table = FALSE)
     .gap_note(j, this.tname)
     .gt_seg_min_tag(j) ## widened segments of this track (small_segments.R)
     if (!is.null(gt.row <- attr(window.segs[[i]], 'gt.row'))) { layout.rows[[j]][names(gt.row)] = gt.row; attr(layout.rows[[j]], 'rna') = attr(window.segs[[i]], 'rna') }
+    attr(layout.rows[[j]], 'walk.rows') = attr(window.segs[[i]], 'walk.rows') ## drawn pieces of a walk row, NULL otherwise
 
     if (!is.na(this.tname))
     {
