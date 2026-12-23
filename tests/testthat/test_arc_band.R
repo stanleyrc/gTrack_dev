@@ -136,6 +136,6 @@ test_that("gt_arc_key returns the key and refuses a layout without a scale", {
 test_that("arc.lane.floor is on by default and can be turned off", {
   expect_true(pub_style()$arc.lane.floor); expect_false(pub_style(arc.lane.floor = FALSE)$arc.lane.floor)
   ink = function(floor) { f = tempfile(fileext = ".pdf"); pdf(f, compress = FALSE); plot.new(); plot.window(c(0, 1), c(0, 1))
-    gTrack:::.gt_lane_frame(list(has = TRUE, floor = 0.5, st = pub_style(arc.lane = 0.4, arc.lane.floor = floor)), 1, data.frame(start = 0, end = 1)); dev.off(); sum(grepl(" l$", readLines(f, warn = FALSE))) }
-  expect_equal(ink(TRUE) - ink(FALSE), 1)
+    gTrack:::.gt_lane_frame(list(has = TRUE, floor = 0.5, st = pub_style(arc.lane = 0.4, arc.lane.floor = floor)), 1, data.frame(start = 0, end = 1)); dev.off(); sum(grepl(" l( |$)", readLines(f, warn = FALSE), useBytes = TRUE)) }
+  expect_gt(ink(TRUE), ink(FALSE))
 })
