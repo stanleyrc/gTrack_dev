@@ -26,6 +26,7 @@
   for (k in c('group', 'walk_id', 'chr', 'strand')) d[[k]] = as.character(d[[k]])
   d$chr = sub('^chr', '', d$chr); d$closed = as.logical(as.character(d$closed))
   for (k in c('end5', 'end3')) d[[k]] = if (is.null(d[[k]])) NA_character_ else as.character(d[[k]])
+  d$joined = if (is.null(d$joined)) TRUE else !(as.logical(as.character(d$joined)) %in% FALSE) ## optional: FALSE = no junction from this step to the next
   if (anyNA(d[, c('group', 'walk_id', 'step', 'chr', 'start', 'end', 'closed')])) stop('walk table: NA in group, walk_id, step, chr, start, end or closed')
   if (any(d$start > d$end)) stop('walk table: start > end')
   if (!all(d$strand %in% c('+', '-'))) stop('walk table: strand must be + or -')
@@ -131,6 +132,7 @@
 #' \item Steps that follow each other along the reference are joined by a straight line, all other steps by an arch above the row
 #'   that leaves and enters each segment at its true side. The height of an arch only keeps arches apart; it has no meaning.
 #' \item A dashed connector means that the walk leaves the windows between the two steps; "+n" on it is the number of steps outside.
+#' \item With the optional column joined, a connector whose step has joined = FALSE is dotted: the walk needs this link, but the graph has no junction for it.
 #' \item A closed walk has a thicker connector \emph{below} the row, from the last step back to the first. The label says "closed path":
 #'   it is a closed path in a graph and says nothing about the molecule. A label that names a closed walk as ecDNA is refused.
 #' \item The ends of an open walk are marked: telomere = solid bar, loose = open circle, cut = two slashes, unknown = "?". An end
@@ -191,7 +193,7 @@ gt_walk_rows = function(walks, windows, color.by = c('none', 'homolog'), col = '
                        mapply(identical, w$phase_set[-n], w$phase_set[-1], USE.NAMES = FALSE)))) else seq_len(n)
     g = w[!duplicated(pc), ]
     g$start = as.vector(tapply(w$start, pc, min)); g$end = as.vector(tapply(w$end, pc, max))
-    g$step0 = as.vector(tapply(w$step, pc, min)); g$step1 = as.vector(tapply(w$step, pc, max))
+    g$step0 = as.vector(tapply(w$step, pc, min)); g$step1 = as.vector(tapply(w$step, pc, max)); g$joined = w$joined[g$step1]
     p = .gt_walk_pieces(g, win)
     g$lane = .gt_walk_lanes(g, p, lane.pad)
     seen = function(pos, chr) any(win$chr == chr & win$start <= pos & win$end >= pos)
@@ -210,7 +212,7 @@ gt_walk_rows = function(walks, windows, color.by = c('none', 'homolog'), col = '
     list(g = g, row = data.frame(track = nw + 1L - w$walk[1], group = w$group[1], walk_id = w$walk_id[1], copies = w$copies[1], closed = w$closed[1], end5 = w$end5[1],
                                  end3 = w$end3[1], n.steps = n, n.outside = no, n.clipped = sum(clip), n.pieces = nrow(g), n.merged = n - nrow(g),
                                  n.lanes = max(1L, g$lane, na.rm = TRUE), homolog = h, n.phase.sets = if (hom) nps else NA_integer_,
-                                 n.low.posterior = sum(w$low.posterior), label = lab, stringsAsFactors = FALSE))
+                                 n.low.posterior = sum(w$low.posterior), n.not.joined = sum(!w$joined[if (w$closed[1]) seq_len(n) else seq_len(n - 1)]), label = lab, stringsAsFactors = FALSE))
   })
   tab = do.call(rbind, lapply(res, `[[`, 'row')); rownames(tab) = NULL
   ## room above the lanes for the arches (in lanes): more when many steps are joined by one
@@ -219,7 +221,7 @@ gt_walk_rows = function(walks, windows, color.by = c('none', 'homolog'), col = '
   {
     g = res[[k]]$g; r = tab[k, ]
     x = GenomicRanges::GRanges(g$chr, IRanges::IRanges(g$start, g$end), strand = g$strand)
-    S4Vectors::mcols(x) = S4Vectors::DataFrame(step0 = g$step0, step1 = g$step1, lane = g$lane, closed = g$closed, end5 = g$end5, end3 = g$end3, homolog = g$homolog,
+    S4Vectors::mcols(x) = S4Vectors::DataFrame(step0 = g$step0, step1 = g$step1, lane = g$lane, joined = g$joined, closed = g$closed, end5 = g$end5, end3 = g$end3, homolog = g$homolog,
       fill = if (hom) unname(hcol[g$homolog]) else if (is.null(names(col))) rep_len(col, nw)[k] else unname(col[r$walk_id]),
       outline = if (hom) ifelse(g$homolog == 'unassigned', '#7F7F7F', '#4D4D4D') else '#4D4D4D', dashed = g$homolog %in% 'unassigned')
     gt = gTrack(x, name = r$label, height = lane.height * (r$n.lanes + 0.7 + arc[k]), ygap = ygap, ...)
@@ -233,7 +235,9 @@ gt_walk_rows = function(walks, windows, color.by = c('none', 'homolog'), col = '
   rownames(st) = NULL
   nc = sum(tab$closed); tot = sum(tab$n.steps)
   capt = paste0(s1(nw, 'walk'), ' (', nc, ' closed, ', nw - nc, ' open), ', s1(tot, 'step'), ', ', sum(tab$n.outside), ' outside the windows and not drawn, ', sum(tab$n.clipped),
-                ' drawn in part. A place passed more than once is stacked. Dashed connectors leave the windows. Closed means a closed path in the graph, nothing more.',
+                ' drawn in part. A place passed more than once is stacked. Dashed connectors leave the windows.',
+                if (any(!d$joined)) paste0(' Dotted connectors have no junction in the graph (', sum(tab$n.not.joined), ').'),
+                ' Closed means a closed path in the graph, nothing more.',
                 if (merge.ref) paste0(' ', tot, ' steps are drawn as ', sum(tab$n.pieces), ' pieces: steps that follow each other along the reference are joined.'),
                 if (hom) { ws = tapply(d$homolog, factor(d$homolog, names(.gt_homolog_cols)), length); ws[is.na(ws)] = 0
                   wt = table(factor(tab$homolog, c('A', 'B', 'mixed', 'unassigned')))
@@ -343,19 +347,21 @@ draw.walk_rows = function(grl, y, windows, win.gap = NULL, walk.windows = NA, wa
   if (d$closed[1]) J = rbind(J, data.frame(f = k, t = 1, below = TRUE, skip = sum(size[seq_len(n) > E$i[k] | seq_len(n) < E$i[1]])))
   top = ylane(nl) + h / 2; bot = ylane(1) - h / 2; plab = NULL
   J$ref = vapply(seq_len(nrow(J)), function(q) !J$below[q] && J$skip[q] == 0 && E$out.ok[J$f[q]] && E$in.ok[J$t[q]] && .gt_walk_ref(d, E$i[J$f[q]], E$i[J$t[q]]), TRUE)
-  J$level = 0L; o = which(!J$ref & !J$below)
+  J$joined = if (is.null(d$joined)) rep(TRUE, nrow(J)) else d$joined[E$i[J$f]]
+  J$level = rep(0L, nrow(J)); o = which(!J$ref & !J$below)
   if (length(o)) J$level[o] = .gt_walk_levels(E$xout[J$f[o]], E$xin[J$t[o]], pad = .mm2x(2.5))
   nlev = max(1, J$level)
   for (q in seq_len(nrow(J)))
   {
     f = J$f[q]; t = J$t[q]; whole = J$skip[q] == 0 && E$out.ok[f] && E$in.ok[t]
+    miss = whole && !J$joined[q] ## both ends in view, but no junction: dotted
     if (J$ref[q])
     {
       graphics::segments(E$xout[f], E$y[f], E$xin[t], E$y[t], col = walk.col, lwd = lw, lend = 1); next
     }
     apex = if (J$below[q]) bot - 0.4 * lh else top + (walk.arc - 0.2) * lh * J$level[q] / nlev
     .gt_walk_arch(E$xout[f], E$y[f], E$s[f], E$xin[t], E$y[t], -E$s[t], apex, hook = .mm2x(0.8 + 0.35 * max(0, J$level[q] - 1)), col = walk.col,
-                  lwd = if (J$below[q]) 2 * lw else lw, lty = if (whole) 1 else '43')
+                  lwd = if (J$below[q]) 2 * lw else lw, lty = if (miss) '11' else if (whole) 1 else '43')
     if (J$skip[q] > 0) plab = rbind(plab, data.frame(x = (E$xout[f] + E$xin[t]) / 2, y = apex, lab = paste0('+', J$skip[q])))
   }
   if (!d$closed[1]) ## open walk whose first or last steps are outside: dashed stub
@@ -417,16 +423,17 @@ gt_walk_key = function(x, y, items = c('step', 'closed', 'outside', 'telomere', 
                        style = pub_style(), col = '#4D4D4D')
 {
   hcol = .gt_homolog_cols; if (!is.null(homolog.col)) hcol[names(homolog.col)] = homolog.col
-  txt = c(step = 'step, in walking direction', closed = 'closes the path', outside = 'leaves the windows', telomere = 'telomere', loose = 'loose end',
+  txt = c(step = 'step, in walking direction', closed = 'closes the path', outside = 'leaves the windows', missing = 'no junction in the graph', telomere = 'telomere', loose = 'loose end',
           cut = 'cut', unknown = 'end unknown', A = 'homolog A', B = 'homolog B', unassigned = 'unassigned')
   if (!all(items %in% names(txt))) stop('items: choose from ', paste(names(txt), collapse = ', '))
   mm = .mm2x(1); h = .mm2y(2); cex = .pt2cex(style$label.size)
   for (k in items)
   {
-    w = switch(k, step = 5, closed = 5, outside = 5, telomere = 1.2, loose = 2, cut = 2, unknown = 1.6, 3.5) * mm
+    w = switch(k, step = 5, closed = 5, outside = 5, missing = 5, telomere = 1.2, loose = 2, cut = 2, unknown = 1.6, 3.5) * mm
     if (k == 'step') .gt_walk_seg(x, x + w, y, h, '+', FALSE, FALSE, '#CFCFCF', '#4D4D4D')
     else if (k == 'closed') .gt_walk_arch(x + mm, y + h / 3, -1, x + w - mm, y + h / 3, 1, y - h / 3, mm, col = col, lwd = 1.4, lty = 1)
     else if (k == 'outside') graphics::segments(x, y, x + w, y, col = col, lwd = 0.7, lty = '43', lend = 1)
+    else if (k == 'missing') graphics::segments(x, y, x + w, y, col = col, lwd = 0.7, lty = '11', lend = 1)
     else if (k %in% names(hcol)) .gt_walk_seg(x, x + w, y, h, '+', FALSE, FALSE, hcol[[k]], if (k == 'unassigned') '#7F7F7F' else '#4D4D4D', lty = if (k == 'unassigned') '22' else 1)
     else .gt_walk_end(k, x, y, 1, h, col, style)
     graphics::text(x + w + mm, y, txt[[k]], adj = c(0, 0.5), cex = cex, xpd = NA)
