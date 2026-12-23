@@ -62,6 +62,13 @@
 #'   with the same y.group and height as a graph track is split the same way; formatting(gt)$arc.lane = TRUE / FALSE overrides this per track.
 #'   The layout returned by plot.gTrack has the lane (lane.y0, lane.y1), the axis top (axis.y1) and the counts and rule ($arc.lane)
 #' @param arc.lane.floor FALSE: leave out the thin gray line at the floor of the lane (it can be read as a copy number)
+#' @param arc.lane.label word written left of the lane, e.g. "junctions" (NULL = none)
+#' @param arc.lane.shade background color of the lane over all windows, e.g. "#F3F3F3" (NULL = none)
+#' @param arc.min.mm with arc.lane: a junction whose two ends are less than this apart on the page (mm) is drawn as a tick of fixed height
+#'   (arc.tick.mm) at its midpoint, with one leader; its width follows arc.lwd.cn. Counted in $arc.lane$tracks$short. NULL = always arcs
+#' @param arc.tick.mm height of that tick in mm
+#' @param label.clear.sep TRUE: junction labels are also moved off the window separators (arc.style "bell")
+#' @param dangle.label.pos "below": the partner of a dangling edge is written under the track (default); "tip": beside the arrow tip
 #' @param arc.lane.gap empty space between the y axis top and the lane, as a fraction of the track height
 #' @param arc.lwd.cn NULL (off: edges$lwd is used) or c(min, max): arc width in pt (1/72 inch) by junction CN (edges$cn), on one scale for all
 #'   tracks of the plot. min is reached at CN 0, max at arc.cn.max. Junctions with lwd 0 stay hidden; those without a CN get min
@@ -90,7 +97,8 @@ pub_style = function(family = "Helvetica", fontsize = 7, title.size = 8, title.f
                      mar.mm = c(6.5, 7, 1, 2), ygrid = FALSE, win.widths = NULL, xaxis.chr.merge = FALSE,
                      arc.style = "gtrack", arc.band = 0.35, arc.span = c(1e3, 1e8), arc.range = c(0.3, 1), label.halo = TRUE,
                      dangle.mm = c(1.6, 1.4), arc.strand = FALSE, arc.hook.mm = 1.2, title.pos = "top",
-                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lane.floor = TRUE, arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
+                     arc.lane = NULL, arc.lane.gap = 0.08, arc.lane.floor = TRUE, arc.lane.label = NULL, arc.lane.shade = NULL, arc.min.mm = NULL, arc.tick.mm = 1.4, label.clear.sep = FALSE, dangle.label.pos = "below",
+                     arc.lwd.cn = NULL, arc.lwd.scale = "sqrt", arc.cn.max = NULL, arc.key = "top",
                      arc.gap = "arc", arc.gap.mm = c(1.6, 2.4), arc.gap.digits = 1,
                      loose.mark = FALSE, loose.mm = 1.2, loose.label = TRUE,
                      seg.min.mm = NULL)
@@ -269,6 +277,8 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
   ## ALT: one bell per junction, from the two segment ends straight up to an apex at height ~ log10(span), kept inside the track
   a = which(alt & !dg)
   gp = .gap_pick(st, edges, a, ws, segs); a = setdiff(a, unlist(gp$all.i))  ## junctions between windows (gap_junctions.R)
+  sh = if (is.null(edges$lane.short)) integer(0) else a[edges$lane.short[a] %in% TRUE & !(edges$lwd[a] %in% 0)] ## ticks (arc.min.mm)
+  a = setdiff(a, sh)
   apex = rep(NA_real_, nrow(edges))
   if (length(a))
   {
@@ -286,6 +296,13 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     apex[a] = base + h + (if (is.null(ln$pt)) 0 else edges$lwd[a] * .mm2y(0.1323)) ## arc widths by CN: labels clear half the line
   }
   else obst = NULL
+  if (length(sh))
+  {
+    xs = (edges$x.pos.from[sh] + edges$x.pos.to[sh]) / 2; t0 = edges$y.pos.from[sh]
+    graphics::segments(xs, t0, xs, t0 + .mm2y(st$arc.tick.mm), col = edges$col[sh], lwd = edges$lwd[sh], lend = 1)
+    apex[sh] = t0 + .mm2y(st$arc.tick.mm)
+    obst = rbind(obst, cbind(rep(xs, each = 5), rep(t0, each = 5) + seq(0, 1, length.out = 5) * .mm2y(st$arc.tick.mm)))
+  }
   ## dangling ALT edges (mate segment outside the windows): short arrow from the segment end, pointing out and down; the mate locus
   ## (edges$dangle.label) is written in a row under the track (up to 3 rows, inside the arrow's window), with a thin leader to the arrow tip
   d = which(alt & dg)
@@ -306,6 +323,16 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
       keep = rep(TRUE, nrow(dl))
       for (i in seq_len(nrow(dl))[-1]) if (any(keep[seq_len(i - 1)] & dl$lab[seq_len(i - 1)] == dl$lab[i] & abs(dl$x[seq_len(i - 1)] - dl$x[i]) < .mm2x(4))) keep[i] = FALSE
       dl = dl[keep, , drop = FALSE]
+    }
+    if (nrow(dl) && identical(st$dangle.label.pos, 'tip')) ## beside the arrow tip, on the side the arrow points to
+    {
+      sg = sign(dl$x - xa[match(dl$x, x1)]); tx = dl$x + sg * .mm2x(0.6); ty = dl$y - .mm2y(0.5)
+      for (i in seq_len(nrow(dl)))
+      {
+        if (isTRUE(st$label.halo)) .halo_text(tx[i], ty[i], dl$lab[i], col = dl$col[i], cex = cexl, adj = c(if (sg[i] > 0) 0 else 1, 1))
+        else graphics::text(tx[i], ty[i], dl$lab[i], col = dl$col[i], cex = cexl, adj = c(if (sg[i] > 0) 0 else 1, 1))
+      }
+      dl = dl[0, , drop = FALSE]
     }
     if (nrow(dl))
     {
@@ -354,6 +381,8 @@ gtrack_grob = function(gt, windows, style = pub_style(), ...)
     if (!is.null(ws) && nrow(ws)) for (i in which(L$dir != 0)) {  ## a dangling-edge label stays inside the window of its arrow
       k = which(ws$start <= L$x[i] - L$dir[i] * .mm2x(0.5) & ws$end >= L$x[i] - L$dir[i] * .mm2x(0.5))[1]
       if (!is.na(k)) xr[i, ] = c(ws$start[k], ws$end[k]) }
+    if (isTRUE(st$label.clear.sep) && !is.null(ws) && nrow(ws) > 1) ## the separators at the window starts count as obstacles
+      obst = rbind(obst, as.matrix(expand.grid(c(ws$start[-1] - .mm2x(0.5), ws$start[-1] + .mm2x(0.5)), seq(yr[1], yr[2] + 2 * lab.h, length.out = 60))))
     p = .repel(cx, L$y, w, hh, ymax = max(yr[2] + lab.h, gd$ymax), xr = xr, obst = obst, vert = L$dir != 0)
     if (isTRUE(st$label.halo))
       .halo_text(p$x, p$y, L$lab, col = L$col, cex = cexl, adj = c(0.5, 0))

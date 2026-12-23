@@ -26,3 +26,4 @@ gTrack 0.1.0 2016-3-18
 ----------------------------------------------------------
 
 * Initial stable release to Github
+* Arc lane: `arc.lane.label` and `arc.lane.shade` name the lane and give it a light background; `arc.min.mm` draws junctions narrower than this on the page as a tick of fixed height (`arc.tick.mm`), counted in `layout$arc.lane$tracks$short`; `label.clear.sep` keeps junction labels off window separators; `dangle.label.pos = "tip"` writes the partner beside the arrow. All off by default.

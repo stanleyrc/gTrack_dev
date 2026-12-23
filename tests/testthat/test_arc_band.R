@@ -139,3 +139,19 @@ test_that("arc.lane.floor is on by default and can be turned off", {
     gTrack:::.gt_lane_frame(list(has = TRUE, floor = 0.5, st = pub_style(arc.lane = 0.4, arc.lane.floor = floor)), 1, data.frame(start = 0, end = 1)); dev.off(); sum(grepl(" l( |$)", readLines(f, warn = FALSE), useBytes = TRUE)) }
   expect_gt(ink(TRUE), ink(FALSE))
 })
+
+test_that("lane label, shade and short-junction ticks are off by default and change only the drawing", {
+  s = pub_style(); expect_null(s$arc.lane.label); expect_null(s$arc.lane.shade); expect_null(s$arc.min.mm); expect_false(s$label.clear.sep); expect_equal(s$dangle.label.pos, "below")
+  g = toy(); g0 = g; L0 = draw(g, style = sty(arc.lane = 0.4, arc.lwd.cn = c(0.5, 2)))
+  L = draw(g, style = sty(arc.lane = 0.4, arc.lwd.cn = c(0.5, 2), arc.lane.label = "junctions", arc.lane.shade = "#F3F3F3", label.clear.sep = TRUE, dangle.label.pos = "tip"))
+  expect_equal(L, L0); expect_identical(g, g0)
+  none = draw(g, style = sty(arc.lane = 0.4, arc.lwd.cn = c(0.5, 2), arc.min.mm = 0)); expect_true(all(none$arc.lane$tracks$short == 0))
+  all = draw(g, style = sty(arc.lane = 0.4, arc.lwd.cn = c(0.5, 2), arc.min.mm = 1e4)); expect_equal(all$arc.lane$tracks$short, all$arc.lane$tracks$arcs)
+  expect_gt(sum(all$arc.lane$tracks$short), 0); expect_match(all$arc.lane$rule, "tick of fixed height"); expect_equal(all$tracks, L0$tracks)
+  expect_error(draw(g, style = sty(arc.lane = 0.4, arc.min.mm = -1)), "arc.min.mm")
+})
+
+test_that("arc.lane.label is written once per row", {
+  f = tempfile(fileext = ".pdf"); pdf(f, 7, 6, compress = FALSE); L = suppressWarnings(plot(toy(), W, style = sty(arc.lane = 0.4, arc.lane.label = "QQQ"))); dev.off()
+  x = readLines(f, warn = FALSE); expect_equal(sum(grepl("QQQ", x, useBytes = TRUE)), sum(!is.na(L$tracks$lane.y0)))
+})
