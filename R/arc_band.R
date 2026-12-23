@@ -5,6 +5,8 @@
 ## lower part, then comes an empty gap, and the top 40 % is the arc lane. Arcs start and end on the lane's floor; a thin light
 ## leader joins each foot to its segment end. REF connectors, loose ends and dangling edges stay with the segments.
 ## pub_style(arc.lwd.cn = c(0.4, 2)) makes the arc width a function of junction CN, on one scale for all rows of the plot.
+## arc.lane.label / arc.lane.shade name the lane and give it a light background; arc.min.mm draws a junction that is narrower than this
+## on the page as a tick of fixed height (at chromosome scale such an arc is only a spike).
 ## Only the drawing changes: segments, copy numbers and edges are not touched. What was drawn, and on which scale, is
 ## returned in layout$arc.lane.
 
@@ -67,7 +69,7 @@
 ## internal: which rows get a lane and where; called once per plot, before the tracks are drawn. NULL = feature off
 .gt_lane_setup = function(.Object, ylim.subplot, windows, st)
 {
-  .gt_style$lane.drawn = list()
+  .gt_style$lane.drawn = list(); .gt_style$lane.short = list(); .gt_style$lane.shaded = integer(0)
   if (is.null(st) || (is.null(st$arc.lane) && is.null(st$arc.lwd.cn))) return(NULL)
   if (!identical(st$arc.style, 'bell'))
   {
@@ -114,6 +116,13 @@
     if (!is.null(lane)) 'Junction arcs are drawn in a lane above the copy-number axis; arc height shows junction span, not copy number.',
     if (width) sprintf('%sArc width is %g pt + %g pt x %s, the same in all rows.', if (is.null(lane)) '' else ' ', pt[1], pt[2] - pt[1],
                        if (scale == 'sqrt') sprintf('sqrt(junction CN / %g)', cn.max) else sprintf('junction CN / %g', cn.max)))
+  mn = st$arc.min.mm
+  if (!is.null(mn))
+  {
+    if (!is.numeric(mn) || length(mn) != 1 || is.na(mn) || mn < 0) stop('arc.min.mm must be one number >= 0 (mm on the page)')
+    info$min.mm = mn; info$tracks$short = 0L
+    if (!is.null(lane)) info$rule = trimws(paste0(info$rule, sprintf(' A junction whose ends are less than %g mm apart on the page is a tick of fixed height at its midpoint, not an arc.', mn)))
+  }
   info$style = list(fontsize = st$fontsize, family = st$family)
   ## room above the arcs for support bars and labels: the same in every lane, so one span has one arc height in all rows
   shown = do.call(rbind, lapply(arcs[graph & has], function(a) a[!a$hidden, , drop = FALSE]))
@@ -143,6 +152,20 @@
                                                      if (is.null(ln$pt)) 0L else sum(!hid & !is.na(cn) & cn > ln$cn.max))
   if (!is.null(ln$y0))
   {
+    .gt_lane_shade(st, ln)
+    if (!is.null(st$arc.min.mm))
+    {
+      edges$lane.short = FALSE
+      edges$lane.short[vis] = abs(edges$x.pos.to[vis] - edges$x.pos.from[vis]) < .mm2x(st$arc.min.mm)
+      .gt_style$lane.short[[as.character(ln$track)]] = sum(edges$lane.short[u] & !hid)
+      sh = vis[edges$lane.short[vis]]; vis = vis[!edges$lane.short[vis]]
+      if (length(sh)) ## one leader at the midpoint, from the higher of the two segment ends
+      {
+        m = 0.45 * grDevices::col2rgb(edges$col[sh]) + 0.55 * 255; xm = (edges$x.pos.from[sh] + edges$x.pos.to[sh]) / 2
+        graphics::segments(xm, pmax(edges$y.pos.from[sh], edges$y.pos.to[sh]), xm, ln$y0, lwd = 0.35, lend = 1,
+                           col = grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue = 255))
+      }
+    }
     if (length(vis))
     {
       L = data.frame(x = c(edges$x.pos.from[vis], edges$x.pos.to[vis]), y = c(edges$y.pos.from[vis], edges$y.pos.to[vis]),
@@ -162,11 +185,25 @@
   list(st = st, edges = edges, yr = yr)
 }
 
+## internal: light background of the lane over all windows of the row and its label in the left margin; once per row
+.gt_lane_shade = function(st, ln)
+{
+  if (ln$track %in% .gt_style$lane.shaded) return(invisible(NULL))
+  .gt_style$lane.shaded = c(.gt_style$lane.shaded, ln$track)
+  u = graphics::par('usr')[1:2]; x = u + c(1, -1) * diff(u) * 0.04 / 1.08 ## plot() pads x by 4 %
+  if (!is.null(st$arc.lane.shade)) graphics::rect(x[1], ln$y0, x[2], ln$y1, col = st$arc.lane.shade, border = NA, xpd = NA)
+  if (!is.null(st$arc.lane.label) && !is.na(st$arc.lane.label))
+    graphics::text(x[1] - .mm2x(st$tick.mm + st$ylab.gap.mm), (ln$y0 + ln$y1) / 2, st$arc.lane.label, adj = c(1, 0.5),
+                   cex = .pt2cex(st$label.size), col = 'grey35', xpd = NA)
+  invisible(NULL)
+}
+
 ## internal: the floor line of the lane in each window, and the window separators carried on through the lane
 .gt_lane_frame = function(lane, j, ws)
 {
   if (is.null(lane) || !lane$has[j]) return(invisible(NULL))
   st = lane$st
+  .gt_lane_shade(st, list(track = j, y0 = lane$floor[j], y1 = lane$full$end[j])) ## a row without edges in the windows
   if (!isFALSE(st$arc.lane.floor)) graphics::segments(ws$start, lane$floor[j], ws$end, lane$floor[j], col = 'grey80', lwd = 0.4, lend = 1)
   if (nrow(ws) > 1)
     graphics::segments(ws$start[-1], lane$ylim$end[j], ws$start[-1], lane$full$end[j], lty = st$sep.lty, lwd = st$sep.lwd, col = st$sep.col)
@@ -185,6 +222,7 @@
   info = lane$info
   n = t(vapply(as.character(info$tracks$track), function(k) { v = .gt_style$lane.drawn[[k]]; if (is.null(v)) rep(0L, 4) else as.integer(v) }, integer(4)))
   info$tracks[, c('arcs', 'hidden', 'no.cn', 'over.max')] = n
+  if (!is.null(info$min.mm)) info$tracks$short = vapply(as.character(info$tracks$track), function(k) { v = .gt_style$lane.short[[k]]; if (is.null(v)) 0L else as.integer(v) }, 1L, USE.NAMES = FALSE)
   if (!is.null(info$cn.max) && any(info$tracks$over.max > 0)) info$rule = sub('[.]$', '; junctions above that CN get the maximal width.', info$rule)
   lay$arc.lane = info
   if (!is.null(lane$info$key) && identical(lane$st$arc.key, 'top'))
